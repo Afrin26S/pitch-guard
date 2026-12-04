@@ -1,6 +1,7 @@
 # 🛡️ Pitch Guard
 
-**Live demo:** https://your-app-name.streamlit.app
+**Live demo:** [https://pitch-guard-afrin.streamlit.app/]
+
 **Demo Video:** https://youtu.be/TqlGDZFUjOY
 
 **A compliance and fact-check guardrail for persuasive sales and collection voice bots.**
@@ -93,6 +94,28 @@ MISSING_DISCLOSURE 2/2, CALL_HOURS 1/1, FALSE_CLAIM 3/3, NUMBER_MISMATCH 6/6.
 
 The next step is more held-out calls written by people who have not seen the rulebook, and real transcripts.
 
+## What failed, what I changed, what still fails
+
+The table above shows the numbers. This section is what I learned from reading the failures, not just the score.
+
+## What failed
+
+Rules alone missed 9 of 24 planted violations (15/24). The ones it missed are the kinds that need the approved facts: wrong numbers (6) and invented claims (3). Regex cannot know that Rs 349 is wrong when the product sheet says Rs 549. That is why the verifier lane exists.
+The first LLM run (v1) wrongly flagged 10 of 59 clean turns (17%). The verifier treated ordinary conversational lines as "unsupported claims".
+
+## What I changed
+
+v2 (8.5%): changed the prompt so that statements about the conversation itself are not claims.
+v3 (0/59): fixed a bug where the model wrote fact ids as [acct.emi], which broke the evidence check. I also added examples of non-claims to the prompt.
+One of the "false alarms" was correct. The verifier had rightly flagged a sample line that went beyond the product sheet. I fixed the sample line, not the model. That means the 0/59 on the development set is optimistic, so the held-out result is the number to trust.
+
+## What still fails or is not yet tested
+
+The rules lane has not been run on the held-out calls (the held-out rules-only run found 0/4 because those violations need the verifier).
+The held-out set has only 4 planted violations, covering wrong numbers and invented claims. It does not cover threats, pressure or disclosure.
+Roman-script Hinglish is spelled many ways, so the rule patterns will miss variants until I test on real transcripts.
+Results depend on the model (openai/gpt-oss-120b).
+
 ## Run it
 
 Windows PowerShell:
@@ -151,3 +174,4 @@ tests/                  pytest suite (runs offline)
 * Roman-script Hinglish is spelled many ways; the rule patterns need to grow with real transcripts.
 * Small evaluation sets (see above).
 * Next: speech-to-text confidence as a signal for mis-heard amounts, a per-customer rulebook editor, and measuring against a customer's own recordings.
+  
